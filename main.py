@@ -13,10 +13,12 @@ from typing import List, Optional
 from PIL import Image as PILImage
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, File, Form, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fpdf import FPDF
+
+import blog_posts
 
 app = FastAPI()
 
@@ -391,7 +393,8 @@ def barnet(): return FileResponse("tattoo-studio-barnet.html")
 def palmers_green(): return FileResponse("tattoo-studio-palmers-green.html")
 
 @app.get("/blog")
-def blog(): return FileResponse("blog.html")
+def blog():   # the original guides plus any added by the SEO Autopilot (blog_posts.py)
+    return HTMLResponse(blog_posts.blog_index())
 
 @app.get("/blog/how-to-choose-your-tattoo-style")
 def blog_styles(): return FileResponse("blog/how-to-choose-your-tattoo-style.html")
@@ -401,6 +404,13 @@ def blog_aftercare(): return FileResponse("blog/tattoo-aftercare-guide.html")
 
 @app.get("/blog/how-much-does-a-tattoo-cost-in-london")
 def blog_cost(): return FileResponse("blog/how-much-does-a-tattoo-cost-in-london.html")
+
+@app.get("/blog/{slug}")
+def blog_autopilot_post(slug: str):   # after the hand-written guides above, so they always win
+    p = blog_posts.get(slug)
+    if not p:
+        raise HTTPException(status_code=404)
+    return HTMLResponse(blog_posts.render_post(p))
 
 @app.get("/llms.txt")
 def llms(): return FileResponse("llms.txt", media_type="text/plain; charset=utf-8")
@@ -484,7 +494,7 @@ async def instagram_feed():
 def robots(): return FileResponse("robots.txt", media_type="text/plain")
 
 @app.get("/sitemap.xml")
-def sitemap(): return FileResponse("sitemap.xml", media_type="application/xml")
+def sitemap(): return Response(blog_posts.sitemap(), media_type="application/xml")
 
 @app.get("/shared.css")
 def shared_css(): return FileResponse("shared.css", media_type="text/css")

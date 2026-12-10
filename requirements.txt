@@ -5,3 +5,6 @@ python-multipart
 fpdf2
 httpx
 Pillow
+markdown
+nh3
+PyYAML
